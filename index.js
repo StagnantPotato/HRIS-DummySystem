@@ -304,8 +304,8 @@ app.get("/launch-payroll/:employeeId", (req, res) => {
   const token = generateToken(employee);
 
   // Redirect to Laravel Payroll system with JWT in URL query param
-  // Assuming Laravel runs on port 8000 (default for php artisan serve)
-  res.redirect(`http://localhost:8000/hris-auth?token=${token}`);
+  // Using environment variable with fallback to localhost
+  res.redirect(`${process.env.PAYROLL_URL || 'http://localhost:8000'}/hris-auth?token=${token}`);
 });
 
 // ── LAUNCH TEV — generate JWT and redirect ────────────────────
@@ -317,8 +317,8 @@ app.get("/launch-tev/:employeeId", (req, res) => {
   const token = generateToken(employee);
 
   // Redirect to Laravel TEV system with JWT in URL query param
-  // For now, redirect to same system with different route
-  res.redirect(`http://localhost:8000/tev-hris-auth?token=${token}`);
+  // Using environment variable with fallback to localhost
+  res.redirect(`${process.env.TEV_URL || 'http://localhost:8000'}/tev-hris-auth?token=${token}`);
 });
 
 // ── REST API ENDPOINTS ───────────────────────────────────────────
