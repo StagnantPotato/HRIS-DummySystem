@@ -197,45 +197,79 @@ function generateAttendance() {
   const records = [];
 
   // Dynamically generate 12 months back and 3 months forward from today.
-  // Re-deploying is never needed just to update the date range.
   const now = new Date();
-  const months = [];
+  const startDate = new Date(now.getFullYear(), now.getMonth() - 12, 1);
+  const endDate = new Date(now.getFullYear(), now.getMonth() + 3, 0);
 
-  for (let i = -12; i <= 3; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-    months.push({ year: d.getFullYear(), month: d.getMonth() + 1 });
-  }
+  const start_date = startDate.toISOString().split("T")[0];
+  const end_date = endDate.toISOString().split("T")[0];
 
-  for (let empId = 1; empId <= 82; empId++) {
-    for (const { year, month } of months) {
-      const mm = String(month).padStart(2, "0");
-      const lastDay = new Date(year, month, 0).getDate(); // last day of month
+  // Get employee profiles for user_name generation
+  const employeeProfiles = generateEmployees();
 
-      // First cutoff: 1–15
+  // Loop through every date in the range
+  let currentDate = new Date(startDate);
+  while (currentDate <= endDate) {
+    const dateStr = currentDate.toISOString().split("T")[0];
+    const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 6 = Saturday
+
+    // Loop through all employees
+    for (let userId = 1; userId <= 82; userId++) {
+      const emp = employeeProfiles[userId - 1];
+      const user_name = `${emp.last_name.toUpperCase()}, ${emp.first_name.toUpperCase()} ${emp.middle_name.charAt(0)}.`;
+
+      let logs;
+
+      if (dayOfWeek === 0 || dayOfWeek === 6) {
+        // Weekend: all logs null
+        logs = {
+          am: { in: null, out: null },
+          pm: { in: null, out: null },
+          ot: { in: null, out: null }
+        };
+      } else {
+        // Weekday: simulate realistic biometric punches
+        const amInHour = seededInt(7, 8);
+        const amInMin = amInHour === 7 ? seededInt(45, 59) : seededInt(0, 15);
+        const amIn = `${pad(amInHour, 2)}:${pad(amInMin, 2)}:${pad(seededInt(0, 59), 2)}`;
+
+        const amOut = "12:00:00";
+        const pmIn = "13:00:00";
+
+        const pmOutHour = seededInt(16, 17);
+        const pmOutMin = pmOutHour === 16 ? seededInt(45, 59) : seededInt(0, 15);
+        const pmOut = `${pad(pmOutHour, 2)}:${pad(pmOutMin, 2)}:${pad(seededInt(0, 59), 2)}`;
+
+        logs = {
+          am: { in: amIn, out: amOut },
+          pm: { in: pmIn, out: pmOut },
+          ot: { in: null, out: null }
+        };
+      }
+
       records.push({
-        employee_id: `EMP${pad(empId, 3)}`,
-        cutoff_start: `${year}-${mm}-01`,
-        cutoff_end: `${year}-${mm}-15`,
-        days_present: seededInt(8, 11),
-        lwop_days: seededInt(0, 10) > 8 ? seededInt(1, 2) : 0,
-        late_minutes: seededInt(0, 3) > 0 ? seededInt(5, 90) : 0,
-        undertime_minutes: seededInt(0, 4) > 0 ? seededInt(0, 60) : 0,
-      });
-
-      // Second cutoff: 16–end of month
-      records.push({
-        employee_id: `EMP${pad(empId, 3)}`,
-        cutoff_start: `${year}-${mm}-16`,
-        cutoff_end: `${year}-${mm}-${lastDay}`,
-        days_present: seededInt(8, 11),
-        lwop_days: seededInt(0, 10) > 8 ? seededInt(1, 2) : 0,
-        late_minutes: seededInt(0, 3) > 0 ? seededInt(5, 90) : 0,
-        undertime_minutes: seededInt(0, 4) > 0 ? seededInt(0, 60) : 0,
+        user_id: userId,
+        user_name: user_name,
+        date: dateStr,
+        logs: logs,
+        status: "pending",
+        remarks: null
       });
     }
+
+    // Move to next day
+    currentDate.setDate(currentDate.getDate() + 1);
   }
 
-  return records;
+  return {
+    status: "success",
+    meta: {
+      count: records.length,
+      start_date: start_date,
+      end_date: end_date
+    },
+    data: records
+  };
 }
 
 // Generate the data
